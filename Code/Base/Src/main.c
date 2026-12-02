@@ -20,6 +20,9 @@
 #include "common_f4.h"
 #include "timer.h"
 #include "stm32f4xx_ll_system.h"
+#include "stm32f4xx_ll_rcc.h"
+#include "stm32f4xx_ll_pwr.h"
+#include "stm32f4xx_ll_utils.h"
 
 #define WARNING_LED PC13
 
