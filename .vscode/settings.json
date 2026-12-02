@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "D:/STMF401Projects/VisualStudioBaseProjects/BaseProjectSTMF401/Code/Base"
+    "cmake.sourceDirectory": "D:/STMF401Projects/VisualStudioBaseProjects/BaseProjectSTMF401/Code/Base",
+    "cmake.configureOnOpen": true
 }
