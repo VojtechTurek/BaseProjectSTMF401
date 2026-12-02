@@ -33,7 +33,7 @@ void Timer_Delay_ms(uint32_t delay_ms)
 	}
 }
 
-uint32_t Timer_GetTicks_ms()
+uint32_t Timer_GetTicks_ms() 
 {
 	return g_nTicks;
 }
