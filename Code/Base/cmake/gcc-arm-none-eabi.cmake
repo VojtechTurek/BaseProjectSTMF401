@@ -121,7 +121,9 @@ if(SECURE STREQUAL "Secure" OR SECURE STREQUAL "Secure-only")
 endif()
 
 # Some default GCC settings
-# arm-none-eabi- must be part of path environment
+# The toolchain is normally expected on PATH. If it is not, fall back to the
+# toolchains bundled with STM32Cube for VS Code, STM32CubeIDE or Arm GNU
+# Toolchain installations, so the project configures without extra setup.
 set(TOOLCHAIN_PREFIX                arm-none-eabi-)
 set(FLAGS                           "-fdata-sections -ffunction-sections -Wl,--gc-sections -Wno-comment")
 set(CPP_FLAGS                       "${FLAGS} -fno-rtti -fno-exceptions -fno-threadsafe-statics")
@@ -129,11 +131,50 @@ set(CPP_FLAGS                       "${FLAGS} -fno-rtti -fno-exceptions -fno-thr
 set(CMAKE_C_FLAGS                   ${FLAGS})
 set(CMAKE_CXX_FLAGS                 ${CPP_FLAGS})
 
-set(CMAKE_C_COMPILER                ${TOOLCHAIN_PREFIX}gcc)
-set(CMAKE_ASM_COMPILER              ${CMAKE_C_COMPILER})
-set(CMAKE_CXX_COMPILER              ${TOOLCHAIN_PREFIX}g++)
-set(CMAKE_OBJCOPY                   ${TOOLCHAIN_PREFIX}objcopy)
-set(CMAKE_SIZE                      ${TOOLCHAIN_PREFIX}size)
+find_program(ARM_GCC_EXECUTABLE NAMES ${TOOLCHAIN_PREFIX}gcc)
+if(NOT ARM_GCC_EXECUTABLE)
+  file(GLOB ARM_GCC_CANDIDATES
+    "$ENV{LOCALAPPDATA}/stm32cube/bundles/gnu-tools-for-stm32/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "$ENV{APPDATA}/stm32cube/bundles/gnu-tools-for-stm32/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "$ENV{ProgramFiles}/Arm GNU Toolchain arm-none-eabi/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "$ENV{ProgramFiles\(x86\)}/Arm GNU Toolchain arm-none-eabi/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "$ENV{ProgramFiles}/GNU Arm Embedded Toolchain/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "$ENV{ProgramFiles\(x86\)}/GNU Arm Embedded Toolchain/*/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "C:/ST/STM32CubeIDE*/STM32CubeIDE/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32*/tools/bin/${TOOLCHAIN_PREFIX}gcc.exe"
+    "/opt/st/stm32cubeide*/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32*/tools/bin/${TOOLCHAIN_PREFIX}gcc"
+    "/opt/arm-gnu-toolchain*/bin/${TOOLCHAIN_PREFIX}gcc"
+    "$ENV{HOME}/.local/share/stm32cube/bundles/gnu-tools-for-stm32/*/bin/${TOOLCHAIN_PREFIX}gcc"
+  )
+  if(ARM_GCC_CANDIDATES)
+    # Prefer the newest installed version (the version is part of the path)
+    list(SORT ARM_GCC_CANDIDATES)
+    list(REVERSE ARM_GCC_CANDIDATES)
+    list(GET ARM_GCC_CANDIDATES 0 ARM_GCC_EXECUTABLE)
+    message(STATUS "arm-none-eabi-gcc not found in PATH, using ${ARM_GCC_EXECUTABLE}")
+  endif()
+endif()
+
+if(ARM_GCC_EXECUTABLE)
+  get_filename_component(ARM_GCC_BIN_DIR "${ARM_GCC_EXECUTABLE}" DIRECTORY)
+  # Keep the platform executable suffix (e.g. ".exe") so that CMake accepts
+  # the full paths as existing compiler tools.
+  get_filename_component(ARM_GCC_FILE_NAME "${ARM_GCC_EXECUTABLE}" NAME)
+  get_filename_component(ARM_GCC_NAME_WITHOUT_EXT "${ARM_GCC_EXECUTABLE}" NAME_WE)
+  string(REPLACE "${ARM_GCC_NAME_WITHOUT_EXT}" "" TOOLCHAIN_EXE_SUFFIX "${ARM_GCC_FILE_NAME}")
+  # Make ar/objcopy/size/gdb from the same toolchain discoverable as well
+  list(PREPEND CMAKE_PROGRAM_PATH "${ARM_GCC_BIN_DIR}")
+  set(CMAKE_C_COMPILER              "${ARM_GCC_BIN_DIR}/${TOOLCHAIN_PREFIX}gcc${TOOLCHAIN_EXE_SUFFIX}")
+  set(CMAKE_CXX_COMPILER            "${ARM_GCC_BIN_DIR}/${TOOLCHAIN_PREFIX}g++${TOOLCHAIN_EXE_SUFFIX}")
+  set(CMAKE_OBJCOPY                 "${ARM_GCC_BIN_DIR}/${TOOLCHAIN_PREFIX}objcopy${TOOLCHAIN_EXE_SUFFIX}")
+  set(CMAKE_SIZE                    "${ARM_GCC_BIN_DIR}/${TOOLCHAIN_PREFIX}size${TOOLCHAIN_EXE_SUFFIX}")
+else()
+  set(CMAKE_C_COMPILER              ${TOOLCHAIN_PREFIX}gcc)
+  set(CMAKE_CXX_COMPILER            ${TOOLCHAIN_PREFIX}g++)
+  set(CMAKE_OBJCOPY                 ${TOOLCHAIN_PREFIX}objcopy)
+  set(CMAKE_SIZE                    ${TOOLCHAIN_PREFIX}size)
+endif()
+
+set(CMAKE_ASM_COMPILER            ${CMAKE_C_COMPILER})
 
 set(CMAKE_EXECUTABLE_SUFFIX_ASM     ".elf")
 set(CMAKE_EXECUTABLE_SUFFIX_C       ".elf")
