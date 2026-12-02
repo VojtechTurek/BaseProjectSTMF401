@@ -1,0 +1,3 @@
+D:/STMF401Projects/VisualStudioBaseProjects/BaseProjectSTMF401/Code/Base/build/Debug/CMakeFiles/Base.dir
+D:/STMF401Projects/VisualStudioBaseProjects/BaseProjectSTMF401/Code/Base/build/Debug/CMakeFiles/edit_cache.dir
+D:/STMF401Projects/VisualStudioBaseProjects/BaseProjectSTMF401/Code/Base/build/Debug/CMakeFiles/rebuild_cache.dir
