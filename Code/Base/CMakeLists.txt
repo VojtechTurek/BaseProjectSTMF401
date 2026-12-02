@@ -31,28 +31,48 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/flags.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/components.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/files.cmake)
 
+# Add every C source from Src/ (recursively). CONFIGURE_DEPENDS makes Ninja
+# re-run the glob on build, so new .c files are picked up automatically.
+file(GLOB_RECURSE USER_SOURCES CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/Src/*.c"
+)
+# Skip files already added by cmake/files.cmake and the stale F0 interrupt file
+list(REMOVE_ITEM USER_SOURCES
+  "${CMAKE_CURRENT_SOURCE_DIR}/Src/main.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Src/syscall.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Src/sysmem.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f0xx_it.c"
+)
+
+# All LL driver sources of the STM32F4xx LL library.
+# CONFIGURE_DEPENDS re-runs the glob on build, so new modules are picked up.
+file(GLOB LL_SOURCES CONFIGURE_DEPENDS
+  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_*.c"
+)
+
 # Add sources to executable/library
 target_sources(${PROJECT_NAME} PRIVATE
   # User defined sources
+  ${USER_SOURCES}
+  ${LL_SOURCES}
   "${LL_LIBRARY_DIR}/CMSIS/Device/ST/STM32F4xx/Source/Templates/system_stm32f4xx.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_adc.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_crc.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_dma.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_exti.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_gpio.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_i2c.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_pwr.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_rcc.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_rtc.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_spi.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_tim.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_usart.c"
-  "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_utils.c"
 )
+
+# All subdirectories of Inc/ are added as include paths automatically.
+file(GLOB_RECURSE USER_INCLUDE_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES true
+  "${CMAKE_CURRENT_SOURCE_DIR}/Inc/*")
+set(USER_INCLUDE_DIRS "")
+foreach(_inc_entry IN LISTS USER_INCLUDE_FILES)
+  if(IS_DIRECTORY "${_inc_entry}")
+    list(APPEND USER_INCLUDE_DIRS "${_inc_entry}")
+  endif()
+endforeach()
 
 # Add include directories
 target_include_directories(${PROJECT_NAME} PRIVATE
   # User defined include directories
+  "${CMAKE_CURRENT_SOURCE_DIR}/Inc"
+  ${USER_INCLUDE_DIRS}
   "${LL_LIBRARY_DIR}/CMSIS/Include"
   "${LL_LIBRARY_DIR}/CMSIS/Device/ST/STM32F4xx/Include"
   "${LL_LIBRARY_DIR}/STM32F4xx_HAL_Driver/Inc"

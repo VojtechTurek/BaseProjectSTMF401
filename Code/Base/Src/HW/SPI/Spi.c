@@ -5,6 +5,7 @@
  *      Author: turek002
  */
 
+#include <stddef.h>
 #include "Spi.h"
 #include "stm32f4xx_ll_bus.h"
 
