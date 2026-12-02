@@ -17,9 +17,76 @@
  */
 
 #include <stdint.h>
+#include "common_f4.h"
+#include "timer.h"
+#include "stm32f4xx_ll_system.h"
+
+#define WARNING_LED PC13
+
+
+#define WARNING_LED_ON GPIO_RESETPIN(WARNING_LED)
+#define WARNING_LED_OFF GPIO_SETPIN(WARNING_LED)
+
+void SystemClock_Config(void);
 
 int main(void)
 {
-    /* Loop forever */
-	for(;;);
+
+      SystemClock_Config();
+
+  //pc 13 led pin
+  GPIO_ConfigPin(WARNING_LED, mode_output, outtype_pushpull, pushpull_no, speed_low);
+  WARNING_LED_OFF;
+
+    while (1)
+    {
+
+        WARNING_LED_ON;
+        Timer_Delay_ms(1000);
+        WARNING_LED_OFF;
+        Timer_Delay_ms(1000);
+    }
+
+}
+
+void SystemClock_Config(void)
+{
+    /* Flash latency for 84 MHz */
+    LL_FLASH_SetLatency(LL_FLASH_LATENCY_2);
+    while (LL_FLASH_GetLatency() != LL_FLASH_LATENCY_2);
+
+    /* Voltage scale 1 for full speed */
+    LL_PWR_SetRegulVoltageScaling(LL_PWR_REGU_VOLTAGE_SCALE1);
+
+    /* Enable HSI and wait ready */
+    LL_RCC_HSI_Enable();
+    while (LL_RCC_HSI_IsReady() != 1);
+
+    /* Configure PLL to get 84 MHz SYSCLK:
+       VCO_in  = HSI(16 MHz) / PLLM(16) = 1 MHz
+       VCO_out = VCO_in * PLLN(336) = 336 MHz
+       SYSCLK  = VCO_out / PLLP(4) = 84 MHz
+    */
+    LL_RCC_PLL_ConfigDomain_SYS(
+        LL_RCC_PLLSOURCE_HSI,
+        16,    /* PLLM */
+        336,   /* PLLN */
+        LL_RCC_PLLP_DIV_4 /* PLLP */
+    );
+
+    LL_RCC_PLL_Enable();
+    while (LL_RCC_PLL_IsReady() != 1);
+
+    /* Prescalers */
+    LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);
+    LL_RCC_SetAPB1Prescaler(LL_RCC_APB1_DIV_2); /* APB1 = 42 MHz max */
+    LL_RCC_SetAPB2Prescaler(LL_RCC_APB2_DIV_1);
+
+    /* Select PLL as system clock */
+    LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_PLL);
+    while (LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_PLL);
+
+    LL_SetSystemCoreClock(84000000);
+
+    Timer_Init();
 }
